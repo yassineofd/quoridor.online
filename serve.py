@@ -160,7 +160,7 @@ class Handler(BaseHTTPRequestHandler):
 
 def main():
     # Hosting platforms (Render, Railway, ...) pass the port in PORT and need the server reachable from outside.
-    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 8000))
+    port = int(sys.argv[1]) if len(sys.argv) > 1 else int(os.environ.get("PORT", 8001))
     if not PUBLIC.exists():
         sys.exit("public/ not found. Run: python build.py")
     host = os.environ.get("QUORIDOR_HOST") or ("0.0.0.0" if "PORT" in os.environ else "127.0.0.1")

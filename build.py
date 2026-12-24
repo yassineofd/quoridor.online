@@ -15,7 +15,7 @@ from html import escape
 from pathlib import Path
 
 import i18n
-from lib import BASE_PATH, BASE_URL, SITE_NAME, clean_path, icon, icons_js
+from lib import BASE_PATH, BASE_URL, FEATURES, SITE_NAME, clean_path, icon, icons_js
 from pages import all_pages
 
 ROOT = Path(__file__).resolve().parent
@@ -151,11 +151,34 @@ def header_html(page):
     <div class="header-actions">
       {theme_toggle_html("theme-toggle--icon", "")}
       {lang_switch_html()}
-      <a class="btn btn--primary" href="/play/">Play Now</a>
+      <a class="btn btn--primary" href="/play/" data-play-now>Play Now</a>
       <button class="btn btn--secondary menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav">{icon('menu')} Menu</button>
     </div>
   </div>
 </header>"""
+
+
+def play_modal_html():
+    """On a phone, "Play Now" opens this list of the three ways to play (wired up by site.js). Elsewhere the link goes to /play/."""
+    modes = [
+        ("online", "online", "globe", "/play/online/", "Play Online"),
+        ("computer", "robot", "bot", "/play/computer/", "Play vs Computer"),
+        ("local", "local", "users", "/play/local/", "Play Locally"),
+    ]
+    items = "".join(
+        f'<li><a class="play-modal__mode play-modal__mode--{cls}" href="{href}"><span class="icon-badge">{icon(ic)}</span><span>{label}</span></a></li>'
+        for feat, cls, ic, href, label in modes if FEATURES[feat]
+    )
+    return f"""
+<dialog class="play-modal" id="play-modal" aria-labelledby="play-modal-h">
+  <div class="play-modal__box">
+    <div class="play-modal__head">
+      <h2 id="play-modal-h">Choose How You Want to Play</h2>
+      <button class="btn btn--secondary play-modal__close" type="button" data-play-close aria-label="Close">{icon('x')}</button>
+    </div>
+    <ul class="play-modal__modes">{items}</ul>
+  </div>
+</dialog>"""
 
 
 def footer_html():
@@ -256,6 +279,7 @@ def render(page, units=None):
         + header_html(page)
         + '\n<main id="main" tabindex="-1">\n' + page.body + "\n</main>\n"
         + footer_html()
+        + play_modal_html()
     )
     html = (
         "<!doctype html>\n"

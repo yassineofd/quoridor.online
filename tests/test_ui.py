@@ -555,6 +555,31 @@ class UI(unittest.TestCase):
         self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
         self.no_errors(p)
 
+    def test_play_now_on_a_phone_offers_the_three_modes(self):
+        is_open = "document.getElementById('play-modal').open"
+        play_now = ".header-actions [data-play-now]"
+        p = self.page(width=360, height=740, mobile=True, touch=True)
+        p.goto(self.base + "/")
+        p.click(play_now)
+        self.assertTrue(p.js(is_open))
+        self.assertEqual(p.js("location.pathname"), "/")
+        self.assertEqual(p.js("Array.from(document.querySelectorAll('.play-modal__mode')).map(function(a){return a.textContent})"),
+                         ["Play Online", "Play vs Computer", "Play Locally"])
+        self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+        self.shot(p, "phone-play-modal.png")
+        p.click("[data-play-close]")
+        self.assertFalse(p.js(is_open))
+        p.click(play_now)
+        p.click(".play-modal__mode--local")
+        p.wait_for("location.pathname === '/play/local'")
+        self.no_errors(p)
+
+        wide = self.page(width=1280)
+        wide.goto(self.base + "/")
+        wide.click(play_now)
+        wide.wait_for("location.pathname === '/play'")
+        self.no_errors(wide)
+
     # ---- online: private room ------------------------------------------------------------
     def make_room(self, host, guest):
         host.goto(self.base + "/play/create-room/")

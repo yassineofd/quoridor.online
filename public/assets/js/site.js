@@ -21,6 +21,28 @@
   sync();
 })();
 
+/* On a phone, "Play Now" opens a list of the ways to play instead of going to the Play page. The breakpoint is the
+   project's "mobile" one (below 768px). Without <dialog> support or JavaScript the link simply works as a link. */
+(function () {
+  var modal = document.getElementById('play-modal');
+  if (!modal || !modal.showModal) return;
+  var phone = window.matchMedia('(max-width: 767px)');
+
+  document.addEventListener('click', function (e) {
+    if (!phone.matches || !e.target.closest('[data-play-now]')) return;
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (!modal.open) modal.showModal();
+  });
+  // A tap on the backdrop lands on the dialog itself; taps inside land on its contents.
+  modal.addEventListener('click', function (e) {
+    if (e.target === modal || e.target.closest('[data-play-close]')) modal.close();
+  });
+  // Coming back with the Back button must not restore the page with the list still open.
+  window.addEventListener('pagehide', function () { if (modal.open) modal.close(); });
+  if (phone.addEventListener) phone.addEventListener('change', function () { if (!phone.matches && modal.open) modal.close(); });
+})();
+
 /* Accessible mobile menu: aria-expanded toggle, Esc to close, focus returns to the toggle. */
 (function () {
   var toggle = document.getElementById('menu-toggle');

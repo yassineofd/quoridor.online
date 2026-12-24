@@ -1466,3 +1466,4 @@ err.tournament-full|这场锦标赛已满员。
 err.name-taken|这个名称已在本次开始时间报名。请换一个。
 err.not-signed-up|你没有报名这场锦标赛。
 err.tournament-match|锦标赛的比赛无法重赛。
+6f4951|关闭

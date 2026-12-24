@@ -146,7 +146,7 @@ def cta_panel(text="Ready to put it into practice?"):
 <div class="card cta-panel">
   <h2>{text}</h2>
   <p>Choose a way to play Quoridor online, against the computer, or with a friend on one device.</p>
-  <a class="btn btn--primary" href="/play/">Play Now {icon('arrow')}</a>
+  <a class="btn btn--primary" href="/play/" data-play-now>Play Now {icon('arrow')}</a>
 </div>"""
 
 
@@ -255,7 +255,7 @@ def home():
       <h1 id="hero-h">{HOME_H1}</h1>
       <p class="lead">Quoridor is a strategy board game where two players race their pawns to the opposite side of a 9×9 board while placing walls to slow each other down.{live_note}</p>
       <div class="btn-row">
-        <a class="btn btn--primary btn--lg" href="{href1}">{cta1} {icon('arrow')}</a>
+        <a class="btn btn--primary btn--lg" href="{href1}" data-play-now>{cta1} {icon('arrow')}</a>
         <a class="btn btn--secondary btn--lg" href="{href2}">{cta2}</a>
       </div>
     </div>
@@ -314,7 +314,7 @@ def home():
   <div class="container">
     <div class="section-head"><h2 id="faq-h">{h2_faq}</h2></div>
     <div class="faq prose">{faq_html}</div>
-    <p class="mt-4"><a class="btn btn--primary" href="/play/">{cta1} {icon('arrow')}</a></p>
+    <p class="mt-4"><a class="btn btn--primary" href="/play/" data-play-now>{cta1} {icon('arrow')}</a></p>
   </div>
 </section>
 """
@@ -1322,7 +1322,7 @@ def how_to_play():
         if FEATURES["computer"]:
             play_links.append('<a class="btn btn--secondary btn--lg" href="/play/computer/">Practice vs the computer</a>')
     else:
-        play_links = ['<a class="btn btn--primary btn--lg" href="/play/">Play Quoridor Now ' + icon("arrow") + "</a>"]
+        play_links = ['<a class="btn btn--primary btn--lg" href="/play/" data-play-now>Play Quoridor Now ' + icon("arrow") + "</a>"]
     faq = how_to_play_faq()
     faq_html = '<div class="faq">' + "".join(
         f'<details><summary>{q}</summary><div class="answer"><p>{a}</p></div></details>' for q, a in faq) + "</div>"
@@ -1880,7 +1880,7 @@ def board_game():
   <p class="h-sm"><strong>Ready to try it?</strong></p>
   <p>Start a game now, or read up first. The board highlights your legal moves, so you can learn as you play.</p>
   <div class="btn-row">
-    <a class="btn btn--primary btn--lg" href="/play/">Play Quoridor Now {icon('arrow')}</a>
+    <a class="btn btn--primary btn--lg" href="/play/" data-play-now>Play Quoridor Now {icon('arrow')}</a>
     <a class="btn btn--secondary btn--lg" href="/how-to-play-quoridor/">How to play</a>
   </div>
 </div>
@@ -1949,7 +1949,7 @@ def about():
 <p>If you enjoy the game and would like a physical set, it is available from its publisher and from game retailers.</p>
 <h2>Contact us</h2>
 <p>Have feedback, a technical problem or a business inquiry? Visit the <a href="/contact/">contact page</a>.</p>
-<p><a class="btn btn--primary" href="/play/">Play Now</a></p>"""
+<p><a class="btn btn--primary" href="/play/" data-play-now>Play Now</a></p>"""
     return simple_page("/about/", "About Quoridor.online – Play and Learn Quoridor",
                        "Learn about Quoridor.online, a browser-based destination for playing Quoridor and exploring its rules, strategies, and gameplay.",
                        "About Quoridor.online", "A browser-based place to play Quoridor and learn how the game works.", content, "About us")

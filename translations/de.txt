@@ -1466,3 +1466,4 @@ err.tournament-full|Dieses Turnier ist voll.
 err.name-taken|Dieser Name ist für diesen Start bereits angemeldet. Wähle einen anderen.
 err.not-signed-up|Du bist für dieses Turnier nicht angemeldet.
 err.tournament-match|Eine Turnierpartie kann nicht wiederholt werden.
+6f4951|Schließen

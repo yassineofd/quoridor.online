@@ -375,6 +375,29 @@ color: var(--color-accent);
 .mode-card--robot .icon-badge { color: var(--color-robot); }
 .mode-card--local .icon-badge { color: var(--color-text); }
 .mode-card--variant .icon-badge { color: var(--color-success); }
+.play-modal {
+width: min(360px, calc(100% - 2 * var(--space-4)));
+margin: auto; padding: 0;
+color: var(--color-text); background: var(--color-surface);
+border: 1px solid var(--control-border); border-radius: var(--radius-panel);
+box-shadow: 0 16px 48px rgba(0, 0, 0, 0.45);
+}
+.play-modal::backdrop { background: rgba(3, 8, 20, 0.7); }
+html:has(.play-modal[open]) { overflow: hidden; }
+.play-modal__box { padding: var(--space-4); }
+.play-modal__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
+.play-modal__head h2 { margin: 0; font-size: 1.25rem; }
+.play-modal__close { flex: none; width: 44px; padding: 0; }
+.play-modal__modes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.play-modal__modes li { margin: 0; }
+.play-modal__mode {
+display: flex; align-items: center; gap: var(--space-3); min-height: 72px; padding: var(--space-3);
+border: 1px solid var(--color-border); border-radius: var(--radius-card);
+color: var(--color-text); font-weight: 600; font-size: 1.0625rem; text-decoration: none;
+}
+.play-modal__mode:hover { color: var(--color-accent); border-color: var(--color-accent); }
+.play-modal__mode--robot .icon-badge { color: var(--color-robot); }
+.play-modal__mode--local .icon-badge { color: var(--color-text); }
 .badge {
 display: inline-flex; align-items: center; gap: 6px;
 padding: 2px 10px;
@@ -907,7 +930,7 @@ setTimeout(function () { root.classList.remove('i18n-pending'); }, 3000);
     <div class="header-actions">
       <button class="theme-toggle theme-toggle--icon" type="button" data-theme-toggle aria-pressed="false" aria-label="Light theme" data-i18n-attr="aria-label:4a45c9"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg></button>
       <div class="lang-switch" data-lang-switch><button class="btn btn--secondary lang-toggle" type="button" id="lang-toggle" aria-haspopup="true" aria-expanded="false" aria-controls="lang-menu" aria-label="Change language" data-i18n-attr="aria-label:6073ea"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg><span class="lang-code" data-lang-code data-i18n-skip>EN</span></button><ul class="lang-menu" id="lang-menu" data-i18n-skip hidden><li><button type="button" class="lang-option" lang="en" data-lang="en">English</button></li><li><button type="button" class="lang-option" lang="es" data-lang="es">Español</button></li><li><button type="button" class="lang-option" lang="fr" data-lang="fr">Français</button></li><li><button type="button" class="lang-option" lang="de" data-lang="de">Deutsch</button></li><li><button type="button" class="lang-option" lang="ar" data-lang="ar">العربية</button></li><li><button type="button" class="lang-option" lang="ru" data-lang="ru">Русский</button></li><li><button type="button" class="lang-option" lang="zh" data-lang="zh">中文</button></li></ul></div>
-      <a class="btn btn--primary" href="/play" data-i18n="2ed681">Play Now</a>
+      <a class="btn btn--primary" href="/play" data-play-now data-i18n="2ed681">Play Now</a>
       <button class="btn btn--secondary menu-toggle" id="menu-toggle" type="button" aria-expanded="false" aria-controls="site-nav" data-i18n="ae62c7"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 5h16"/><path d="M4 12h16"/><path d="M4 19h16"/></svg> Menu</button>
     </div>
   </div>
@@ -945,6 +968,15 @@ setTimeout(function () { root.classList.remove('i18n-pending'); }, 3000);
     </div>
   </div>
 </footer>
+<dialog class="play-modal" id="play-modal" aria-labelledby="play-modal-h">
+  <div class="play-modal__box">
+    <div class="play-modal__head">
+      <h2 id="play-modal-h" data-i18n="97fa7b">Choose How You Want to Play</h2>
+      <button class="btn btn--secondary play-modal__close" type="button" data-play-close aria-label="Close" data-i18n-attr="aria-label:6f4951"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <ul class="play-modal__modes"><li><a class="play-modal__mode play-modal__mode--online" href="/play/online"><span class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg></span><span data-i18n="e531b2">Play Online</span></a></li><li><a class="play-modal__mode play-modal__mode--robot" href="/play/computer"><span class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></span><span data-i18n="ade3a8">Play vs Computer</span></a></li><li><a class="play-modal__mode play-modal__mode--local" href="/play/local"><span class="icon-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg></span><span data-i18n="dcf544">Play Locally</span></a></li></ul>
+  </div>
+</dialog>
 <script src="/assets/js/i18n-en.js" defer></script><script src="/assets/js/i18n.js" defer></script><script src="/assets/js/site.js" defer></script>
 </body>
 </html>

@@ -1466,3 +1466,4 @@ err.tournament-full|Este torneo está lleno.
 err.name-taken|Ese nombre ya está inscrito para este comienzo. Elige otro.
 err.not-signed-up|No estás inscrito en este torneo.
 err.tournament-match|Una partida de torneo no se puede repetir.
+6f4951|Cerrar

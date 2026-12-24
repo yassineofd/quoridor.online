@@ -1466,3 +1466,4 @@ err.tournament-full|Ce tournoi est complet.
 err.name-taken|Ce nom est déjà inscrit pour ce départ. Choisissez-en un autre.
 err.not-signed-up|Vous n'êtes pas inscrit à ce tournoi.
 err.tournament-match|Un match de tournoi ne peut pas être rejoué.
+6f4951|Fermer
