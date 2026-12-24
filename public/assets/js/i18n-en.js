@@ -22,6 +22,8 @@ window.QuoridorI18nEn = {
  "game.restart": "Restart",
  "game.leaveGame": "Leave game",
  "game.leave": "Leave",
+ "game.fullScreen": "Full screen",
+ "game.exitFullScreen": "Exit full screen",
  "game.moveList": "Move list",
  "game.timerLeft": "{who}: {n}s left",
  "game.secondsLeft": "{n} seconds left.",

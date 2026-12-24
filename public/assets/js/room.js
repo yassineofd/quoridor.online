@@ -33,6 +33,7 @@
       p.hidden = p.getAttribute('data-state') !== state;
     });
     if (shell) shell.classList.toggle('is-game', state === 'game');
+    document.documentElement.classList.toggle('is-playing', state === 'game'); // on a phone, only the game shows (styles.css)
     var heading = document.querySelector('[data-state="' + state + '"] h1:not([hidden])');
     if (heading && changed && state !== 'game') heading.focus();
   }

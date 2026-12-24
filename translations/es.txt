@@ -1468,3 +1468,5 @@ err.not-signed-up|No estás inscrito en este torneo.
 err.tournament-match|Una partida de torneo no se puede repetir.
 6f4951|Cerrar
 e3270f|Atrás
+game.fullScreen|Pantalla completa
+game.exitFullScreen|Salir de pantalla completa

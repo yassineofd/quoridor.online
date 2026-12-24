@@ -133,7 +133,7 @@
     var meta = blankMeta(game.nPlayers);
     var ended = false; // an online game that is over although nobody won (a player left a game of three or four)
     var thinker = mode === 'computer' ? createThinker(cfg.level || 'medium') : null;
-    var thinking = false, busy = false, destroyed = false, lastTurn = -1, lastCount = 0;
+    var thinking = false, busy = false, destroyed = false, lastTurn = -1, lastCount = 0, wasOver = false;
     var botName = names[1 - (seat === null ? 0 : seat)];
     var counted = null, scoreText = ''; // the finished game already added to the score, and the score as shown
 
@@ -217,8 +217,27 @@
     if (window.matchMedia && window.matchMedia('(max-width: 899px)').matches) log.removeAttribute('open');
     var announcer = h('div', { 'class': 'sr-only', 'aria-live': 'polite', 'aria-atomic': 'true' });
 
-    var side = h('div', { 'class': 'game-side' }, [banner, tourEl, players, scoreEl, turn, timer, result, tray, wallRow, hint, controls, keys, log, announcer]);
-    host.appendChild(h('div', { 'class': 'game-layout' }, [boardWrap, side]));
+    // On a phone the game has the page to itself (styles.css, html.is-playing). This button brings the rest of the page back
+    // (html.show-page) and takes it away again; a new game starts with the page away.
+    var page = root.document.documentElement;
+    var viewBtn = h('button', { type: 'button', 'class': 'btn btn--secondary view-toggle' });
+    function paintView() {
+      var shown = page.classList.contains('show-page');
+      var label = shown ? t('game.fullScreen') : t('game.exitFullScreen');
+      if (root.QuoridorIcons) viewBtn.innerHTML = root.QuoridorIcons.svg(shown ? 'maximize' : 'minimize');
+      viewBtn.setAttribute('aria-label', label);
+      viewBtn.setAttribute('title', label);
+    }
+    viewBtn.addEventListener('click', function () {
+      var shown = page.classList.toggle('show-page');
+      paintView();
+      if (!shown) host.scrollIntoView({ block: 'start' });
+    });
+    page.classList.remove('show-page');
+    paintView();
+
+    var side = h('div', { 'class': 'game-side' }, [banner, tourEl, players, scoreEl, turn, timer, viewBtn, result, tray, wallRow, hint, controls, keys, log, announcer]);
+    host.appendChild(h('div', { 'class': 'game-layout' + (game.nPlayers === 2 ? ' game-layout--duel' : '') }, [boardWrap, side]));
 
     function isOver() { return game.winner !== null || ended; }
 
@@ -359,9 +378,19 @@
         tourEl.hidden = false;
       }
 
-      // Names at the two ends of the board: the one at the bottom is the player whose goal is the top row (the other way round when the board is turned).
+      // The player at the bottom end of the board is the one whose goal is the top row (the other way round when the board is turned);
+      // where both race to the same goal, it is you.
+      var bottom = twoSided ? (game.goals[0] < game.goals[1] ? 0 : 1) ^ (cfg.flip ? 1 : 0) : (seat === null ? 0 : seat);
+      // On a phone each of two players' cards sits at their end of the board (styles.css).
+      if (game.nPlayers === 2) {
+        cards.forEach(function (c, i) {
+          c.card.classList.toggle('is-bottom', i === bottom);
+          c.card.classList.toggle('is-top', i !== bottom);
+        });
+      }
+
+      // Names at the two ends of the board.
       if (twoSided) {
-        var bottom = (game.goals[0] < game.goals[1] ? 0 : 1) ^ (cfg.flip ? 1 : 0);
         [[tagTop, 1 - bottom, '\u25B2'], [tagBottom, bottom, '\u25BC']].forEach(function (x) {
           x[0].hidden = false;
           x[0].className = 'board-tag board-tag--p' + x[1];
@@ -392,6 +421,11 @@
 
       if (over) countGame();
       paintScore();
+
+      // On a phone a finished game gives the page back, and a new one (restart, rematch) takes it away again. This comes
+      // before the result, so that moving the focus to it scrolls to where it ends up.
+      if (over !== wasOver) { page.classList.toggle('show-page', over); paintView(); }
+      wasOver = over;
 
       // Result panel
       result.hidden = !over;
@@ -676,6 +710,7 @@
       });
       chips.forEach(function (b) { b.setAttribute('aria-label', t(b.__labelKey)); });
       tray.setAttribute('aria-label', t('game.wallTray'));
+      paintView();
       hint.setAttribute('data-tip', t('game.tip'));
       players.setAttribute('aria-label', t('game.players'));
       keys.textContent = t('game.keys');
@@ -712,6 +747,7 @@
       focus: function () { turn.focus(); },
       destroy: function () {
         destroyed = true;
+        page.classList.remove('show-page');
         if (offLanguage) offLanguage();
         clearInterval(tickTimer);
         endCarry();

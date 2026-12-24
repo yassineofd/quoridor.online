@@ -1468,3 +1468,5 @@ err.not-signed-up|أنت غير مسجّل في هذه البطولة.
 err.tournament-match|لا يمكن إعادة مباراة في بطولة.
 6f4951|إغلاق
 e3270f|رجوع
+game.fullScreen|ملء الشاشة
+game.exitFullScreen|الخروج من ملء الشاشة

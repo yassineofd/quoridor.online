@@ -15,7 +15,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'sha256-x0C2mZtxu1E0S/3qfzdWgK29YfxkMK7IHRPtgUS8GYw=' https://www.googletagmanager.com; style-src 'self' 'sha256-KQBCG35QN/jy6TMHHfx5sAvEeg9B5XaF8hTcRD5XoDk='; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
+          "value": "default-src 'self'; script-src 'self' 'sha256-x0C2mZtxu1E0S/3qfzdWgK29YfxkMK7IHRPtgUS8GYw=' https://www.googletagmanager.com; style-src 'self' 'sha256-XZ05TKE8mjbDyOrnCOHeTLyfny3Z0tN/59ba2hSi1sA='; img-src 'self' data: https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'"
         },
         {
           "key": "X-Content-Type-Options",

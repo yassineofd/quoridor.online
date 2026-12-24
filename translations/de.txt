@@ -1468,3 +1468,5 @@ err.not-signed-up|Du bist für dieses Turnier nicht angemeldet.
 err.tournament-match|Eine Turnierpartie kann nicht wiederholt werden.
 6f4951|Schließen
 e3270f|Zurück
+game.fullScreen|Vollbild
+game.exitFullScreen|Vollbild beenden

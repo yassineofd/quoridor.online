@@ -1468,3 +1468,5 @@ err.not-signed-up|Vous n'êtes pas inscrit à ce tournoi.
 err.tournament-match|Un match de tournoi ne peut pas être rejoué.
 6f4951|Fermer
 e3270f|Retour
+game.fullScreen|Plein écran
+game.exitFullScreen|Quitter le plein écran

@@ -496,6 +496,44 @@ class UI(unittest.TestCase):
         self.assertTrue(p.js("!document.querySelector('[data-stage]').hidden"))
         self.no_errors(p)
 
+    def test_on_a_phone_the_page_comes_back_when_the_game_ends(self):
+        header = "document.querySelector('.site-header').getClientRects().length > 0"
+        p = self.page(width=360, height=740, mobile=True, touch=True)
+        self.start_local(p)
+        self.assertFalse(p.js(header))
+        p1 = [(7, 4), (6, 4), (5, 4), (4, 4), (3, 4), (2, 4), (1, 4), (0, 4)]
+        p2 = [(0, 3), (0, 2), (0, 1), (0, 0), (1, 0), (2, 0), (3, 0)]
+        for i, move in enumerate(p1):
+            self.click_cell(p, *move)
+            if i < len(p2):
+                self.click_cell(p, *p2[i])
+        p.pump(0.5)
+        self.assertTrue(p.js(header))
+        self.assertTrue(p.js("document.querySelector('.site-footer').getClientRects().length > 0"))
+        self.assertTrue(p.js("(function(){var r=document.querySelector('.result h2').getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight})()"))
+        self.shot(p, "phone-game-over.png")
+        p.click(".game-controls .btn:nth-child(2)")  # Restart: back to the setup form, with the whole page
+        self.assertTrue(p.js(header))
+        p.click("[data-play-form] button[type=submit]")  # the next game has the page to itself again
+        p.wait_for("document.querySelector('svg.board')")
+        self.assertFalse(p.js(header))
+        self.no_errors(p)
+
+    def test_on_a_narrow_screen_the_action_buttons_are_icons_in_one_row(self):
+        # Narrow but with a mouse, where the keyboard help would otherwise show.
+        p = self.page(width=360, height=740)
+        p.goto(self.base + "/play/computer/")
+        p.click("[data-play-form] button[type=submit]")
+        p.wait_for("document.querySelector('svg.board')")
+        buttons = "Array.from(document.querySelectorAll('.game-controls .btn'))"
+        self.assertEqual(p.js(buttons + ".map(function(b){return b.textContent})"), ["Undo", "Resign", "Restart", "Leave"])
+        self.assertEqual(p.js("new Set(" + buttons + ".map(function(b){return b.getBoundingClientRect().top})).size"), 1)
+        self.assertEqual(p.js(buttons + ".map(function(b){return getComputedStyle(b).fontSize})"), ["0px"] * 4)
+        self.assertEqual(p.js("document.querySelector('.game-keys').getClientRects().length"), 0)
+        self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+        self.shot(p, "phone-action-icons.png")
+        self.no_errors(p)
+
     def test_local_rejects_bad_names(self):
         p = self.page()
         p.goto(self.base + "/play/local/")
@@ -621,6 +659,57 @@ class UI(unittest.TestCase):
         wide.click(".header-actions [data-play-now]")
         wide.wait_for("location.pathname === '/play'")
         self.no_errors(wide)
+
+    def test_a_game_on_a_phone_has_the_page_to_itself(self):
+        # What is on screen around the game: the header, the footer, and every part of <main> but the game.
+        around = ("Array.from(document.querySelectorAll('.site-header, .site-footer, main > :not([data-game-wrap])'))"
+                  ".filter(function(e){return e.getClientRects().length}).length")
+        p = self.page(width=360, height=740, mobile=True, touch=True)
+        self.start_local(p)
+        self.assertEqual(p.js(around), 0)
+        self.shot(p, "phone-game-only.png")
+        # No turn bar on screen, and each player's card at their own end of the board: player 2 above, player 1 below.
+        self.assertLessEqual(p.js("document.querySelector('.turn-bar').getBoundingClientRect().height"), 1)
+        self.assertTrue(p.js("(function(){function r(s){return document.querySelector(s).getBoundingClientRect()}"
+                             "var b=r('svg.board');return r('.player-card--1').bottom<=b.top&&r('.player-card--0').top>=b.bottom})()"))
+        self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+        # The button brings the rest of the page back without ending the game, and takes it away again.
+        p.click_at(*self.cell_xy(p, 7, 4))
+        self.assertEqual(self.moves(p), 1)
+        p.click(".view-toggle")
+        self.assertGreater(p.js(around), 0)
+        self.assertEqual(self.moves(p), 1)
+        self.shot(p, "phone-game-page-shown.png")
+        p.click(".view-toggle")
+        self.assertEqual(p.js(around), 0)
+        p.js("window.confirm = function () { return true; }")  # a game in progress asks first
+        p.click(".game-controls a.btn")  # Leave
+        p.wait_for("location.pathname === '/play'")
+        self.assertGreater(p.js(around), 0)
+
+        wide = self.page(width=1280)
+        self.start_local(wide)
+        self.assertGreater(wide.js(around), 0)
+        self.assertEqual(wide.js("document.querySelector('.view-toggle').getClientRects().length"), 0)
+        self.no_errors(p)
+        self.no_errors(wide)
+
+    def test_a_room_on_a_phone_shows_only_the_game_once_it_starts(self):
+        shown = "document.querySelector('.site-header').getClientRects().length > 0"
+        host, guest = self.page(width=360, height=740, mobile=True, touch=True), self.page()
+        host.goto(self.base + "/play/create-room/")
+        host.type_text("#username", "Hana")
+        host.click("button[type=submit]")
+        host.wait_for("location.pathname.indexOf('/room/') === 0 && document.getElementById('invite-code').textContent.length === 6")
+        self.assertTrue(host.js(shown))  # still waiting: the page is as usual
+        guest.goto(self.base + "/play/join-room/")
+        guest.type_text("#username", "Gus")
+        guest.type_text("#code", host.js("document.getElementById('invite-code').textContent"))
+        guest.click("button[type=submit]")
+        host.wait_for("document.querySelector('svg.board')", timeout=15)
+        self.assertFalse(host.js(shown))
+        self.assertFalse(host.js("document.querySelector('.site-footer').getClientRects().length > 0"))
+        self.shot(host, "phone-room-game-only.png")
 
     # ---- online: private room ------------------------------------------------------------
     def make_room(self, host, guest):

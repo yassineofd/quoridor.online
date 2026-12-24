@@ -1468,3 +1468,5 @@ err.not-signed-up|你没有报名这场锦标赛。
 err.tournament-match|锦标赛的比赛无法重赛。
 6f4951|关闭
 e3270f|返回
+game.fullScreen|全屏
+game.exitFullScreen|退出全屏

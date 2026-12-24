@@ -85,11 +85,13 @@
       controller = null;
       gameWrap.hidden = true;
       stage.hidden = false;
+      document.documentElement.classList.remove('is-playing');
       if (how === 'leave') { window.location.href = cfg.leaveHref; return; }
       if (submitBtn) submitBtn.focus();
     };
     stage.hidden = true;
     gameWrap.hidden = false;
+    document.documentElement.classList.add('is-playing'); // on a phone, only the game shows (styles.css)
     controller = QuoridorGame.mount(gameHost, cfg);
     gameWrap.scrollIntoView({ block: 'start' });
   }
