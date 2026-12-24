@@ -16,7 +16,7 @@ from pathlib import Path
 
 import i18n
 from lib import BASE_PATH, BASE_URL, FEATURES, SITE_NAME, clean_path, icon, icons_js
-from pages import all_pages
+from pages import DIFFICULTY_LEVELS, all_pages
 
 ROOT = Path(__file__).resolve().parent
 # QUORIDOR_BUILD_DIR builds somewhere else (used by the UI tests so ./public is left alone).
@@ -159,24 +159,55 @@ def header_html(page):
 
 
 def play_modal_html():
-    """On a phone, "Play Now" opens this list of the three ways to play (wired up by site.js). Elsewhere the link goes to /play/."""
+    """On a phone, "Play Now" opens this popup: the ways to play, then a short setup step for the chosen one
+    (wired up by quickplay.js). Elsewhere the link goes to /play/. Ids start with "qp-" because the mode pages
+    have fields of their own."""
     modes = [
         ("online", "online", "globe", "/play/online/", "Play Online"),
         ("computer", "robot", "bot", "/play/computer/", "Play vs Computer"),
         ("local", "local", "users", "/play/local/", "Play Locally"),
     ]
+    live = [m for m in modes if FEATURES[m[0]]]
+
+    def text_field(ident, name, label, autocomplete):
+        return (
+            f'<div class="field"><label for="{ident}">{label}</label>'
+            f'<input class="input" id="{ident}" name="{name}" type="text" maxlength="20" autocomplete="{autocomplete}" '
+            f'spellcheck="false" aria-describedby="{ident}-error">'
+            f'<div class="field-error" id="{ident}-error" role="alert" hidden></div></div>'
+        )
+
+    levels = "".join(
+        f'<button class="btn btn--secondary btn--lg" type="submit" value="{value}">{title}</button>'
+        for value, title, _, _ in DIFFICULTY_LEVELS
+    )
+    steps = {
+        "online": text_field("qp-username", "username", "Username", "nickname")
+        + '<button class="btn btn--primary btn--lg btn--block" type="submit">Find an opponent</button>',
+        "computer": f'<fieldset class="fieldset"><legend>Difficulty</legend><div class="play-modal__levels">{levels}</div></fieldset>',
+        "local": text_field("qp-name1", "name1", "Player 1 name (optional)", "off")
+        + text_field("qp-name2", "name2", "Player 2 name (optional)", "off")
+        + f'<button class="btn btn--primary btn--lg btn--block" type="submit">{icon("play")} Start game</button>',
+    }
     items = "".join(
-        f'<li><a class="play-modal__mode play-modal__mode--{cls}" href="{href}"><span class="icon-badge">{icon(ic)}</span><span>{label}</span></a></li>'
-        for feat, cls, ic, href, label in modes if FEATURES[feat]
+        f'<li><a class="play-modal__mode play-modal__mode--{cls}" href="{href}" data-qp-mode="{feat}">'
+        f'<span class="icon-badge">{icon(ic)}</span><span>{label}</span></a></li>'
+        for feat, cls, ic, href, label in live
+    )
+    titles = "".join(f'<h2 id="qp-title-{feat}" data-qp-title="{feat}" hidden>{label}</h2>' for feat, _, _, _, label in live)
+    forms = "".join(
+        f'<form action="{href}" data-qp-view="{feat}" novalidate hidden>{steps[feat]}</form>' for feat, _, _, href, _ in live
     )
     return f"""
-<dialog class="play-modal" id="play-modal" aria-labelledby="play-modal-h">
+<dialog class="play-modal" id="play-modal" aria-labelledby="qp-title-list">
   <div class="play-modal__box">
     <div class="play-modal__head">
-      <h2 id="play-modal-h">Choose How You Want to Play</h2>
-      <button class="btn btn--secondary play-modal__close" type="button" data-play-close aria-label="Close">{icon('x')}</button>
+      <button class="btn btn--secondary play-modal__icon-btn" type="button" data-play-back aria-label="Back" hidden>{icon('back')}</button>
+      <h2 id="qp-title-list" data-qp-title="list">Choose How You Want to Play</h2>{titles}
+      <button class="btn btn--secondary play-modal__icon-btn" type="button" data-play-close aria-label="Close">{icon('x')}</button>
     </div>
-    <ul class="play-modal__modes">{items}</ul>
+    <ul class="play-modal__modes" data-qp-view="list">{items}</ul>
+    {forms}
   </div>
 </dialog>"""
 
@@ -272,7 +303,8 @@ def render(page, units=None):
         schema.append({"@context": "https://schema.org", "@type": "WebPage", "name": page.title, "url": page.url, "description": page.description})
     head += [jsonld(s) for s in schema]
 
-    scripts = ["/assets/js/i18n-en.js", "/assets/js/i18n.js", "/assets/js/site.js"] + page.scripts
+    scripts = ["/assets/js/i18n-en.js", "/assets/js/i18n.js", "/assets/js/site.js", "/assets/js/profile.js", "/assets/js/quickplay.js"]
+    scripts = list(dict.fromkeys(scripts + page.scripts))
     script_tags = "".join(f'<script src="{s}" defer></script>' for s in scripts)
     body = (
         '<a class="skip-link" href="#main">Skip to main content</a>\n'

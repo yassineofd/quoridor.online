@@ -558,6 +558,7 @@ class UI(unittest.TestCase):
     def test_play_now_on_a_phone_offers_the_three_modes(self):
         is_open = "document.getElementById('play-modal').open"
         play_now = ".header-actions [data-play-now]"
+        wide_page = "document.documentElement.scrollWidth > document.documentElement.clientWidth"
         p = self.page(width=360, height=740, mobile=True, touch=True)
         p.goto(self.base + "/")
         p.click(play_now)
@@ -565,18 +566,59 @@ class UI(unittest.TestCase):
         self.assertEqual(p.js("location.pathname"), "/")
         self.assertEqual(p.js("Array.from(document.querySelectorAll('.play-modal__mode')).map(function(a){return a.textContent})"),
                          ["Play Online", "Play vs Computer", "Play Locally"])
-        self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+        self.assertFalse(p.js(wide_page))
         self.shot(p, "phone-play-modal.png")
+        for mode in ("online", "computer", "local"):
+            p.click(f'[data-qp-mode="{mode}"]')
+            self.assertEqual(p.js("location.pathname"), "/")
+            self.assertFalse(p.js(wide_page))
+            self.shot(p, f"phone-play-modal-{mode}.png")
+            p.click("[data-play-back]")
         p.click("[data-play-close]")
         self.assertFalse(p.js(is_open))
-        p.click(play_now)
-        p.click(".play-modal__mode--local")
-        p.wait_for("location.pathname === '/play/local'")
         self.no_errors(p)
 
+    def test_the_phone_popup_starts_a_game_on_one_device(self):
+        p = self.page(width=360, height=740, mobile=True, touch=True)
+        p.goto(self.base + "/about/")
+        p.click(".header-actions [data-play-now]")
+        p.click('[data-qp-mode="local"]')
+        p.type_text("#qp-name1", "x")
+        p.click('form[data-qp-view="local"] button[type=submit]')
+        self.assertFalse(p.js("document.getElementById('qp-name1-error').hidden"))
+        p.js("document.getElementById('qp-name1').value = ''")
+        p.type_text("#qp-name1", "Alice")
+        p.type_text("#qp-name2", "Bob")
+        p.click('form[data-qp-view="local"] button[type=submit]')
+        p.wait_for("location.pathname === '/play/local' && document.querySelector('svg.board')")
+        self.assertIn("Alice", self.turn(p))
+        self.no_errors(p)
+
+    def test_the_phone_popup_starts_a_game_against_the_computer(self):
+        p = self.page(width=360, height=740, mobile=True, touch=True)
+        p.goto(self.base + "/")
+        p.click(".header-actions [data-play-now]")
+        p.click('[data-qp-mode="computer"]')
+        p.click('form[data-qp-view="computer"] button[value="hard"]')
+        p.wait_for("location.pathname === '/play/computer' && document.querySelector('svg.board')")
+        self.assertTrue(p.js("document.getElementById('d-hard').checked"))
+        self.no_errors(p)
+
+    def test_the_phone_popup_starts_an_online_search(self):
+        p = self.page(width=360, height=740, mobile=True, touch=True)
+        p.goto(self.base + "/")
+        p.click(".header-actions [data-play-now]")
+        p.click('[data-qp-mode="online"]')
+        p.type_text("#qp-username", "Mina")
+        p.click('form[data-qp-view="online"] button[type=submit]')
+        p.wait_for("location.pathname === '/play/online' && document.querySelector('[data-searching]:not([hidden])')")
+        self.assertEqual(p.js("document.getElementById('username').value"), "Mina")
+        self.no_errors(p)
+
+    def test_play_now_on_a_wide_screen_goes_to_the_play_page(self):
         wide = self.page(width=1280)
         wide.goto(self.base + "/")
-        wide.click(play_now)
+        wide.click(".header-actions [data-play-now]")
         wide.wait_for("location.pathname === '/play'")
         self.no_errors(wide)
 

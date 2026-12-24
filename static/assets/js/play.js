@@ -347,4 +347,24 @@
     var saved = QuoridorOnline.loadSearch();
     if (saved) startSearch(saved.name, saved);
   }
+
+  // ---- started from the "Play Now" popup (quickplay.js) -----------------------------------
+  // The popup leaves its choices here for the page it sends the player to; they are used once.
+  function takeQuickStart() {
+    try {
+      var quick = JSON.parse(window.sessionStorage.getItem('quoridor.quickstart'));
+      window.sessionStorage.removeItem('quoridor.quickstart');
+      return quick && quick.kind === kind && Date.now() - quick.at < 30000 ? quick.values : null;
+    } catch (e) { return null; }
+  }
+  var quick = !variant && takeQuickStart();
+  if (quick && !searching) { // a search that is already running carries on
+    Object.keys(quick).forEach(function (field) {
+      var radio = $('input[type="radio"][name="' + field + '"][value="' + quick[field] + '"]', form);
+      var input = $('input[type="text"][name="' + field + '"]', form);
+      if (radio) radio.checked = true;
+      else if (input) input.value = quick[field];
+    });
+    form.requestSubmit();
+  }
 })();

@@ -410,8 +410,11 @@ html.i18n-pending body { visibility: hidden; }
 html:has(.play-modal[open]) { overflow: hidden; }
 .play-modal__box { padding: var(--space-4); }
 .play-modal__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-4); }
-.play-modal__head h2 { margin: 0; font-size: 1.25rem; }
-.play-modal__close { flex: none; width: 44px; padding: 0; }
+.play-modal__head h2 { flex: 1; min-width: 0; margin: 0; font-size: 1.25rem; }
+.play-modal__head [hidden], .play-modal__modes[hidden] { display: none; }
+.play-modal__icon-btn { flex: none; width: 44px; padding: 0; }
+.play-modal form > :last-child { margin-bottom: 0; }
+.play-modal__levels { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .play-modal__modes { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
 .play-modal__modes li { margin: 0; }
 .play-modal__mode {
