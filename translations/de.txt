@@ -133,13 +133,9 @@ d58844|Wähle eine Schwierigkeit und starte eine Partie. Keine Registrierung nö
 e82bc1|Schwierigkeit
 136886|Leicht
 642028|(ausgewählt)
-4deeba|Gut zum Lernen der Regeln. Macht absichtlich Fehler: Er irrt umher und setzt Mauern ohne viel Plan.
 41da60|Mittel
-0fedb1|Eine entspannte Partie für Spieler, die die Grundlagen kennen. Er macht sinnvolle Schritte und blockiert dich, wenn sich eine Mauer klar lohnt, plant aber nicht voraus.
 13d92d|Schwer
-0516df|Er blickt zwei Züge voraus (seinen und deine Antwort) und setzt Mauern gezielt. Erwarte eine echte Herausforderung.
 2087c8|Experte
-3dec52|Die stärkste Stufe, die wir anbieten. Er sucht mehrere Züge tiefer und braucht bis zu etwa einer Sekunde pro Zug, wirkt also langsamer in der Antwort.
 d64ac7|Du ziehst zuerst, mit der ausgefüllten cyanfarbenen Figur, von der unteren Kante aus. Der Roboter spielt auf deinem Gerät; es wird nichts irgendwohin gesendet. In unseren eigenen Testpartien (20 pro Paarung, Roboter gegen Roboter) schlug jede Stufe die darunterliegende mindestens 16 von 20 Mal.
 66f183|<svg/> Spiel starten
 86ff00|Quoridor mit einem Freund an einem Gerät spielen
@@ -865,8 +861,6 @@ game.keys|Tastatur: Spielbrett fokussieren, Pfeiltasten zum Auswählen, Eingabet
 game.players|Spieler
 game.tip|Tippe auf ein Feld, um zu ziehen · ziehe eine Mauer auf das Brett
 game.wallTray|Mauern
-game.horizontalWall|Waagerechte Mauer
-game.verticalWall|Senkrechte Mauer
 game.rotateWall|Mauer drehen
 game.confirmWall|Ausgewählte Mauer setzen
 game.cancel|Abbrechen
@@ -876,7 +870,6 @@ game.restart|Neu starten
 game.leaveGame|Partie verlassen
 game.leave|Verlassen
 game.moveList|Zugliste
-game.timerLeft|{who}: noch {n} s
 game.secondsLeft|Verbleibende Zeit: {n} s.
 game.timeUp|Die Zeit ist abgelaufen.
 game.youWin|Du gewinnst!

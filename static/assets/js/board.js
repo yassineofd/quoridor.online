@@ -148,7 +148,7 @@
     // re-plays the animation from wherever that clock says it should be, so a hover mid-slide does not
     // make the pawn snap.
     var MOVE_MS = 240, WALL_MS = 280;
-    var prev = null;     // pawn squares and wall keys as of the last draw; null = nothing to animate from
+    var prev = null;     // pawn squares, wall keys and move count as of the last draw; null = nothing to animate from
     var anims = {};      // 'p0' / 'p1' / 'w:<o><r><c>' -> {t0, dx, dy}
     function motionOk() {
       try { return !(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch (e) { return true; }
@@ -157,6 +157,8 @@
     function trackChanges() {
       var now = Date.now(), pawns = game.pawns.map(function (p) { return p.slice(); }), walls = {}, fresh = [], i;
       for (i = 0; i < game.moves.length; i++) if (game.moves[i].type === 'wall') walls[wallKey(game.moves[i])] = game.moves[i];
+      // One move, or an undo of two, is animated. A bigger jump (a game loaded part-way, a rematch) just appears.
+      if (prev && Math.abs(game.moves.length - prev.count) > 2) { anims = {}; prev = null; }
       if (prev) {
         for (i = 0; i < pawns.length; i++) {
           if (prev.pawns[i] && (prev.pawns[i][0] !== pawns[i][0] || prev.pawns[i][1] !== pawns[i][1])) {
@@ -166,7 +168,7 @@
         for (var k in walls) if (!prev.walls[k]) fresh.push(k);
         if (fresh.length === 1) anims['w:' + fresh[0]] = { t0: now }; // a whole history landing at once is not animated
       }
-      prev = { pawns: pawns, walls: walls };
+      prev = { pawns: pawns, walls: walls, count: game.moves.length };
     }
     function play(node, key, kind) {
       var a = anims[key];
@@ -218,7 +220,10 @@
         }
       }
 
-      for (i = 0; i < game.pawns.length; i++) {
+      // A moving pawn is drawn last, so that it passes over the one it jumps.
+      var order = game.pawns.map(function (p, n) { return n; }).sort(function (a, b) { return (anims['p' + a] ? 1 : 0) - (anims['p' + b] ? 1 : 0); });
+      for (j = 0; j < order.length; j++) {
+        i = order[j];
         var pr = game.pawns[i][0], pc = game.pawns[i][1], cx = cellPos(pc) + CELL / 2, cy = cellPos(pr) + CELL / 2;
         var active = game.winner === null && game.turn === i;
         var pg = el('g', {}, gPawns);
@@ -373,7 +378,7 @@
     var api = {
       svg: svg,
       ratio: W / H, // width over height, for the page layout
-      setGame: function (g) { game = g; prev = null; anims = {}; state.sel = null; state.hover = null; state.drag = null; draw(); notify(); },
+      setGame: function (g) { game = g; state.sel = null; state.hover = null; state.drag = null; draw(); notify(); },
       refresh: function () {
         if (state.sel && !wallStatus(state.sel).legal) state.sel = null;
         draw(); notify();

@@ -222,7 +222,7 @@ States to design:
 | Cancelled | Return to form with entered username preserved |
 
 ### 5.2 Against robot
-`/play/computer/`: choose difficulty (radio-card group, one pre-selected: Medium) → (username if required) → **Start game**. Option to choose who moves first can be added later; spec says nothing, so default to human first.
+`/play/computer/`: one row of difficulty buttons (Easy, Medium, Hard, Expert); pressing one starts the game. Option to choose who moves first can be added later; spec says nothing, so default to human first.
 
 ### 5.3 Local multiplayer
 `/play/local/`: **Play With a Friend** → board with both players. Requirements:

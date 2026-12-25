@@ -136,13 +136,21 @@ class UI(unittest.TestCase):
     def walls_left(self, p):
         return p.js("Array.from(document.querySelectorAll('.player-walls')).map(function(e){return e.textContent})")
 
-    def pick_wall(self, p, o):
-        """Tap the wall of this type in the tray (the tap-then-place way of placing a wall)."""
-        p.click(f'.wall-chip[data-o="{o}"]')
+    def pick_wall(self, p):
+        """Tap the walls on the card of the player to move (the tap-then-place way of placing a wall)."""
+        p.click(".wall-rack.is-ready")
 
-    def chip_xy(self, p, o):
-        x, y, _, _ = p.center(f'.wall-chip[data-o="{o}"]')
+    def rack_xy(self, p):
+        x, y, _, _ = p.center(".wall-rack.is-ready")
         return x, y
+
+    def walls_shown(self, p):
+        return p.js("Array.from(document.querySelectorAll('.wall-rack')).map(function(r){return r.querySelectorAll('.wall-piece:not(.is-spent)').length})")
+
+    def turn_ring(self, p):
+        """The move clock: [whose card has the running border, seconds left, part of the border still drawn], or None."""
+        return p.js("(function(){var c=document.querySelector('.player-card.is-timing');if(!c)return null;var r=c.querySelector('.turn-ring');"
+                    "return [c.querySelector('.player-name').textContent, +r.getAttribute('data-left'), parseFloat(r.firstChild.style.strokeDasharray)/100]})()")
 
     def clocks(self, p):
         return p.js("Array.from(document.querySelectorAll('.player-clock')).map(function(e){return e.textContent})")
@@ -176,8 +184,8 @@ class UI(unittest.TestCase):
         p = self.page()
         self.start_local(p)
         self.shot(p, "local-start.png")
-        self.pick_wall(p, "h")
-        self.assertEqual(p.js("document.querySelector('.wall-chip[data-o=h]').getAttribute('aria-pressed')"), "true")
+        self.pick_wall(p)
+        self.assertEqual(p.js("document.querySelector('.wall-rack.is-ready .wall-piece').getAttribute('aria-pressed')"), "true")
         p.move_to(*self.wall_xy(p, "h", 6, 4))
         self.shot(p, "local-wall-preview.png")
         p.click_at(*self.wall_xy(p, "h", 6, 4))
@@ -186,12 +194,11 @@ class UI(unittest.TestCase):
         self.assertIn("placed wall e2h", p.js("document.querySelector('.move-log li').textContent"))
         # the wall now blocks Bob's... no: Alice's pawn can no longer step up? (wall is at rows 6/7, cols 4-5)
         # Bob tries the same slot: overlap
-        self.pick_wall(p, "h")
+        self.pick_wall(p)
         p.click_at(*self.wall_xy(p, "h", 6, 4))
         self.assertIn("overlaps", self.hint(p))
         self.assertEqual(self.moves(p), 1)
-        # a crossing wall is refused too
-        self.pick_wall(p, "v")
+        # a crossing wall is refused too (a refused wall leaves wall mode on, so there is nothing to pick again)
         p.click_at(*self.wall_xy(p, "v", 6, 4))
         self.assertIn("cross", self.hint(p))
         self.shot(p, "local-after-wall.png")
@@ -239,7 +246,7 @@ class UI(unittest.TestCase):
     def test_wallrush_walls_can_be_placed_in_the_lowest_row(self):
         p = self.page(height=1400)
         self.start_wallrush(p)
-        self.pick_wall(p, "h")
+        self.pick_wall(p)
         # the lowest wall slot: below row 11, across columns 3 and 4
         p.click_at(*self.wr_xy(p, PAD + 3 * PITCH + CELL + 7 + 30, PAD + 11 * PITCH + CELL + 7))
         self.assertEqual(self.walls_left(p), ["Walls: 9", "Walls: 10"])
@@ -327,7 +334,7 @@ class UI(unittest.TestCase):
         self.assertEqual(p.js("document.querySelectorAll('svg.board rect[fill=\"#111c30\"]').length"), 25)
         self.assertEqual(self.walls_left(p), ["Walls: 2", "Walls: 2"])
         self.assertEqual(self.turn(p), "Alice's turn")
-        self.assertIn("60", p.js("document.querySelector('.turn-timer-text').textContent"))
+        self.assertIn(self.turn_ring(p)[1], (59, 60))
         self.shot(p, "custom-start.png")
         self.no_errors(p)
 
@@ -344,17 +351,17 @@ class UI(unittest.TestCase):
         p.click("button[type=submit]")
         p.wait_for("document.querySelector('svg.board')")
         self.assertEqual(self.walls_left(p), ["Walls: 0", "Walls: 0"])
-        self.assertTrue(p.js("document.querySelector('.turn-timer').hidden"))
-        self.assertTrue(p.js("Array.from(document.querySelectorAll('.wall-chip')).every(function(b){return b.disabled})"))  # no walls: only pawn moves
+        self.assertIsNone(self.turn_ring(p))
+        self.assertTrue(p.js("Array.from(document.querySelectorAll('.wall-piece')).every(function(b){return b.disabled})"))  # no walls: only pawn moves
         self.assertEqual(self.clocks(p), ["", ""])        # no clock at all, so no bank either
         self.no_errors(p)
 
     def test_walls_use_the_colour_of_the_player_who_placed_them(self):
         p = self.page()
         self.start_local(p)
-        self.pick_wall(p, "h")
+        self.pick_wall(p)
         p.click_at(*self.wall_xy(p, "h", 6, 4))   # Alice (cyan pawn)
-        self.pick_wall(p, "h")
+        self.pick_wall(p)
         p.click_at(*self.wall_xy(p, "h", 2, 1))   # Bob (orange pawn)
         fills = p.js("Array.from(document.querySelectorAll('svg.board g')).filter(function(g){return g.children.length===2 && g.children[0].getAttribute('rx')==='6'}).map(function(g){return Array.from(g.children).map(function(r){return r.getAttribute('fill')})})[0]")
         self.assertEqual(fills, ["#42d9f5", "#ff9f43"])
@@ -363,7 +370,12 @@ class UI(unittest.TestCase):
     def test_local_move_clock_is_32_seconds_and_each_player_has_five_minutes(self):
         p = self.page()
         self.start_local(p)
-        self.assertRegex(p.js("document.querySelector('.turn-timer').textContent"), r"Alice: 3[12]s left")
+        name, seconds, part = self.turn_ring(p)
+        self.assertEqual(name, "Alice")
+        self.assertIn(seconds, (31, 32))
+        self.assertGreater(part, 0.9)
+        p.pump(2)                                       # the border runs out as the time passes
+        self.assertLess(self.turn_ring(p)[2], part)
         c = self.clocks(p)
         self.assertRegex(c[0], r"^(5:00|4:5\d)$")     # Alice's has started to run
         self.assertEqual(c[1], "5:00")                 # Bob's waits for his turn
@@ -382,12 +394,14 @@ class UI(unittest.TestCase):
         p.type_text("#name2", "Bob")
         p.click("button[type=submit]")
         p.wait_for("document.querySelector('svg.board')")
-        self.assertRegex(p.js("document.querySelector('.turn-timer').textContent"), r"Alice: 1[45]s left")
+        self.assertEqual(self.turn_ring(p)[0], "Alice")
+        self.assertIn(self.turn_ring(p)[1], (14, 15))
         self.assertEqual(self.moves(p), 0)
         p.wait_for("document.querySelectorAll('.move-log li').length === 1", timeout=20)
         self.assertEqual(self.turn(p), "Bob's turn")
         self.assertIn("Time ran out. Alice moved to e2.", self.hint(p))
-        self.assertRegex(p.js("document.querySelector('.turn-timer').textContent"), r"Bob: 1[45]s left")
+        self.assertEqual(self.turn_ring(p)[0], "Bob")
+        self.assertIn(self.turn_ring(p)[1], (14, 15))
         self.no_errors(p)
 
     def test_a_player_whose_five_minutes_run_out_loses(self):
@@ -401,16 +415,16 @@ class UI(unittest.TestCase):
         self.assertEqual(p.js("document.querySelector('#quick .result p').textContent"), "Al ran out of time.")
         self.no_errors(p)
 
-    # ---- dragging a wall from the tray ----------------------------------------------------
+    # ---- dragging a wall from a player card ----------------------------------------------------
     def anchor_xy(self, p, r, c):
         return self.board_xy(p, PAD + c * PITCH + CELL + 7, PAD + r * PITCH + CELL + 7)
 
-    def test_a_wall_dragged_from_the_tray_is_placed_where_it_is_dropped(self):
+    def test_a_wall_dragged_from_a_player_card_is_placed_where_it_is_dropped(self):
         p = self.page()
         self.start_local(p)
-        self.assertEqual(p.js("document.querySelector('.wall-tray-count').textContent"), "10")
-        x, y = self.chip_xy(p, "v")
-        ax, ay = self.anchor_xy(p, 6, 4)
+        self.assertEqual(self.walls_shown(p), [10, 10])
+        x, y = self.rack_xy(p)
+        ax, ay = self.wall_xy(p, "v", 6, 4)
         p.drag(x, y, ax, ay, release=False)
         self.assertTrue(p.js("document.querySelector('.game').classList.contains('is-carrying')"))
         self.assertEqual(self.moves(p), 0)                       # nothing is placed until it is let go
@@ -421,7 +435,7 @@ class UI(unittest.TestCase):
         self.assertIn("placed wall e2v", p.js("document.querySelector('.move-log li').textContent"))
         self.assertEqual(self.walls_left(p), ["Walls: 9", "Walls: 10"])
         self.assertEqual(self.turn(p), "Bob's turn")
-        self.assertEqual(p.js("document.querySelector('.wall-tray-count').textContent"), "10")   # Bob's tray now
+        self.assertEqual(self.walls_shown(p), [9, 10])
         self.assertFalse(p.js("document.querySelector('.game').classList.contains('is-carrying')"))
         self.assertIsNone(p.js("document.querySelector('.wall-ghost')"))
         self.no_errors(p)
@@ -429,14 +443,14 @@ class UI(unittest.TestCase):
     def test_a_wall_dropped_on_a_forbidden_groove_or_off_the_board_is_not_placed(self):
         p = self.page()
         self.start_local(p)
-        x, y = self.chip_xy(p, "h")
-        p.drag(x, y, *self.anchor_xy(p, 6, 4))                   # a legal wall first
+        x, y = self.rack_xy(p)
+        p.drag(x, y, *self.wall_xy(p, "h", 6, 4))                   # a legal wall first
         self.assertEqual(self.moves(p), 1)
-        x, y = self.chip_xy(p, "h")
-        p.drag(x, y, *self.anchor_xy(p, 6, 4))                   # the same place again: overlaps
+        x, y = self.rack_xy(p)
+        p.drag(x, y, *self.wall_xy(p, "h", 6, 4))                   # the same place again: overlaps
         self.assertEqual(self.moves(p), 1)
         self.assertIn("overlaps", self.hint(p))
-        p.drag(x, y, x, y - 80)                                  # dropped between the board and the tray: off the board
+        p.drag(x, y, x, y - 80)                                  # dropped away from the card: off the board
         self.assertEqual(self.moves(p), 1)
         self.assertEqual(self.turn(p), "Bob's turn")
         self.no_errors(p)
@@ -446,10 +460,10 @@ class UI(unittest.TestCase):
         self.start_local(p)
         self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
         self.shot(p, "phone-game.png")
-        # the board, both player cards and the tray are on screen together
-        self.assertTrue(p.js("(function(){var r=document.querySelector('.wall-tray').getBoundingClientRect();return r.bottom <= innerHeight && document.querySelector('.players').getBoundingClientRect().top >= 0})()"))
-        x, y = self.chip_xy(p, "h")
-        ax, ay = self.anchor_xy(p, 6, 4)
+        # the board, and both player cards are on screen together
+        self.assertTrue(p.js("(function(){var r=document.querySelector('.player-card.is-bottom').getBoundingClientRect();return r.bottom <= innerHeight && document.querySelector('.player-card.is-top').getBoundingClientRect().top >= 0})()"))
+        x, y = self.rack_xy(p)
+        ax, ay = self.wall_xy(p, "h", 6, 4)
         p.drag(x, y, ax, ay + 56)                                # the finger is 56 px below where the wall lands
         self.assertEqual(self.moves(p), 1)
         self.assertIn("placed wall e2h", p.js("document.querySelector('.move-log li').textContent"))
@@ -547,8 +561,7 @@ class UI(unittest.TestCase):
         for level in ("easy", "expert"):
             p = self.page()
             p.goto(self.base + "/play/computer/")
-            p.click(f"label[for=d-{level}]")
-            p.click("button[type=submit]")
+            p.click(f"button[value={level}]")
             p.wait_for("document.querySelector('svg.board')")
             self.assertEqual(self.turn(p), "Your turn")
             self.click_cell(p, 7, 4)
@@ -563,10 +576,56 @@ class UI(unittest.TestCase):
             p.close()
             self.pages.remove(p)
 
+    def test_moves_are_animated(self):
+        p = self.page()
+        p.goto(self.base + "/play/computer/")
+        p.click("button[value=easy]")
+        p.wait_for("document.querySelector('svg.board')")
+        running = "document.querySelector('svg.board').getAnimations({subtree: true}).length"
+        self.assertEqual(p.js(running), 0)
+        self.click_cell(p, 7, 4)
+        self.assertGreater(p.js(running), 0, "your own move")
+        p.wait_for("document.querySelector('.turn-bar').textContent === 'Your turn'", timeout=15)
+        self.assertGreater(p.js(running), 0, "the robot's reply")
+        self.no_errors(p)
+
+    def test_restart_and_play_again_keep_the_computer_level(self):
+        p = self.page()
+        p.goto(self.base + "/play/computer/")
+        p.click("button[value=hard]")
+        p.wait_for("document.querySelector('svg.board')")
+        p.js("window.confirm = function () { return true; }")
+        new_game = "!document.querySelector('[data-game-wrap]').hidden && document.querySelector('[data-stage]').hidden"
+        for again in (".game-controls .btn:nth-child(3)", ".result .btn--primary"):   # Restart, then Play again after resigning
+            self.click_cell(p, 7, 4)
+            p.wait_for("document.querySelector('.turn-bar').textContent === 'Your turn'", timeout=15)
+            if again.startswith(".result"):
+                p.click(".game-controls .btn:nth-child(2)")   # Resign
+            p.click(again)
+            self.assertTrue(p.js(new_game))
+            self.assertEqual(self.moves(p), 0)
+            self.assertEqual(self.turn(p), "Your turn")
+            self.assertIn("Hard robot", p.js("document.querySelector('.players').textContent"))
+        self.no_errors(p)
+
+    def test_on_a_wide_screen_your_card_is_at_the_bottom_and_the_robots_at_the_top(self):
+        p = self.page(width=1366, height=900)
+        p.goto(self.base + "/play/computer/")
+        p.click("button[value=easy]")
+        p.wait_for("document.querySelector('svg.board')")
+        parts = (".player-card--1", ".turn-bar", ".game-hint", ".game-controls", ".move-log-wrap", ".player-card--0")
+        tops = [p.js(f"document.querySelector('{s}').getBoundingClientRect().top") for s in parts]
+        self.assertEqual(tops, sorted(tops))
+        p.js("document.querySelector('[data-game-wrap]').scrollIntoView()")
+        self.assertTrue(p.js("(function(){function r(s){return document.querySelector(s).getBoundingClientRect()}"
+                             "return r('.player-card--1').top >= 0 && r('.player-card--0').bottom <= innerHeight})()"))
+        self.shot(p, "desktop-cards.png")
+        self.no_errors(p)
+
     def test_computer_resign(self):
         p = self.page()
         p.goto(self.base + "/play/computer/")
-        p.click("button[type=submit]")
+        p.click("button[value=medium]")
         p.wait_for("document.querySelector('svg.board')")
         self.click_cell(p, 7, 4)
         p.wait_for("document.querySelector('.turn-bar').textContent === 'Your turn'", timeout=15)
@@ -582,7 +641,7 @@ class UI(unittest.TestCase):
         self.start_local(p)
         self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
         self.shot(p, "phone-local.png")
-        self.pick_wall(p, "h")
+        self.pick_wall(p)
         p.click_at(*self.wall_xy(p, "h", 6, 3))   # tap selects, does not place
         self.assertEqual(self.moves(p), 0)
         self.assertFalse(p.js("document.querySelector('.wall-row .btn--primary').disabled"))
@@ -591,6 +650,19 @@ class UI(unittest.TestCase):
         self.assertEqual(self.moves(p), 1)
         self.assertEqual(self.walls_left(p), ["Walls: 9", "Walls: 10"])
         self.assertFalse(p.js("document.documentElement.scrollWidth > document.documentElement.clientWidth"))
+        self.no_errors(p)
+
+    def test_on_a_phone_the_game_buttons_are_at_the_top_of_the_full_screen_game(self):
+        p = self.page(width=360, height=740, mobile=True, touch=True)
+        self.start_local(p)
+        top = "Math.round(document.querySelector('%s').getBoundingClientRect().top)"
+        self.assertEqual(p.js(top % ".game-controls"), p.js(top % ".view-toggle"))
+        self.assertLess(p.js(top % ".game-controls"), p.js(top % ".player-card.is-top"))
+        shown = "Array.from(document.querySelectorAll('.game-hint, .move-log-wrap')).map(function(e){return e.getClientRects().length > 0})"
+        self.assertEqual(p.js(shown), [False, False])
+        p.click(".view-toggle")   # the rest of the page is back: the buttons go back under the game
+        self.assertEqual(p.js(shown), [True, True])
+        self.assertGreater(p.js(top % ".game-controls"), p.js(top % ".player-card.is-bottom"))
         self.no_errors(p)
 
     def test_play_now_on_a_phone_offers_the_three_modes(self):
@@ -639,7 +711,7 @@ class UI(unittest.TestCase):
         p.click('[data-qp-mode="computer"]')
         p.click('form[data-qp-view="computer"] button[value="hard"]')
         p.wait_for("location.pathname === '/play/computer' && document.querySelector('svg.board')")
-        self.assertTrue(p.js("document.getElementById('d-hard').checked"))
+        self.assertIn("Hard robot", p.js("document.querySelector('[data-game-host]').textContent"))
         self.no_errors(p)
 
     def test_the_phone_popup_starts_an_online_search(self):
@@ -753,7 +825,7 @@ class UI(unittest.TestCase):
         waiter.wait_for("document.querySelector('.turn-bar').textContent === 'Your turn'", timeout=10)
         self.assertEqual(self.moves(mover), 1)
         # waiter replies with a wall, using the rotated board
-        self.pick_wall(waiter, "h")
+        self.pick_wall(waiter)
         waiter.click_at(*self.wall_xy(waiter, "h", 6, 3))
         mover.wait_for("document.querySelectorAll('.move-log li').length === 2", timeout=10)
         self.assertEqual(self.moves(waiter), 2)
@@ -978,7 +1050,7 @@ class UI(unittest.TestCase):
             self.assertEqual(p.js("document.querySelector('.result h2').textContent"), "Game over")
             self.assertEqual(p.js("document.querySelector('.result p').textContent"), f"{leaver_name} left the game, so the game ended.")
             self.assertEqual(self.turn(p), "Game over")
-            self.assertTrue(p.js("document.querySelector('.wall-tray').hidden"))
+            self.assertEqual(p.js("document.querySelectorAll('.wall-rack.is-ready').length"), 0)
             self.assertEqual(p.js("document.querySelectorAll('.result .btn--primary').length"), 0)     # no rematch with a player who left
         self.shot(stay1, "pointrush-room-ended.png")
         for p in pages:
@@ -1020,8 +1092,8 @@ class UI(unittest.TestCase):
             p.wait_for("document.querySelector('svg.board')", timeout=15)
             self.assertEqual(p.js("document.querySelector('svg.board').getAttribute('viewBox')"), f"0 0 {small} {small}")
             self.assertEqual(self.walls_left(p), ["Walls: 3", "Walls: 3"])
-            p.wait_for("document.querySelector('.turn-timer') && !document.querySelector('.turn-timer').hidden")
-            seconds = int(p.js("document.querySelector('.turn-timer-text').textContent.match(/(\\d+)s left/)[1]"))
+            p.wait_for("document.querySelector('.player-card.is-timing')")
+            seconds = self.turn_ring(p)[1]
             self.assertGreater(seconds, 32)                                   # the room's 60-second clock, not the usual 32
             self.assertLessEqual(seconds, 60)
         # the second seat sees the board turned round, as in the classic game
@@ -1037,7 +1109,7 @@ class UI(unittest.TestCase):
         self.join_by_link(guest, link, "Gus")
         for p in (host, guest):
             p.wait_for("document.querySelector('svg.board')", timeout=15)
-            self.assertTrue(p.js("document.querySelector('.turn-timer').hidden"))
+            self.assertIsNone(self.turn_ring(p))
             self.assertEqual(self.clocks(p), ["", ""])
         self.no_errors(host)
         self.no_errors(guest)
@@ -1262,7 +1334,7 @@ class UI(unittest.TestCase):
         p.wait_for("document.documentElement.lang === 'en' && document.querySelector('h1').textContent === 'Play Quoridor against the computer'")
         self.assertEqual(p.js("document.documentElement.dir"), "ltr")
         self.assertEqual(p.js("document.querySelector('#lang-toggle').getAttribute('aria-label')"), "Change language")
-        self.assertTrue(p.js("!!document.querySelector('.stage button[type=submit] svg')"))
+        self.assertEqual(p.js("Array.from(document.querySelectorAll('.level-row button')).map(function(b){return b.textContent})"), ["Easy", "Medium", "Hard", "Expert"])
         self.no_errors(p)
 
     def test_every_page_is_translated_in_every_language(self):
@@ -1292,7 +1364,7 @@ class UI(unittest.TestCase):
         p = self.page()
         p.goto(self.base + "/play/computer/?lang=es")
         p.wait_for("document.documentElement.lang === 'es'")
-        p.click("button[type=submit]")
+        p.click("button[value=medium]")
         p.wait_for("document.querySelector('svg.board')")
         self.assertEqual(self.turn(p), "Tu turno")
         self.assertIn("Robot medio", p.js("document.querySelector('.players').textContent"))
@@ -1305,15 +1377,15 @@ class UI(unittest.TestCase):
         p.wait_for("document.querySelector('.turn-bar').textContent === 'À vous de jouer'")
         self.assertIn("Robot moyen", p.js("document.querySelector('.players').textContent"))
         self.assertEqual(self.walls_left(p), ["Murs : 10", "Murs : 10"])
-        self.assertEqual(p.js("document.querySelector('.wall-chip').getAttribute('aria-label')"), "Mur horizontal")
+        self.assertEqual(p.js("document.querySelector('.wall-rack').getAttribute('aria-label')"), "Murs")
         self.assertIn("Plateau de Quoridor", p.js("document.querySelector('svg.board').getAttribute('aria-label')"))
         self.assertEqual(self.moves(p), 2)                                                   # the game itself is untouched
         self.assertIn("déplacement en", p.js("document.querySelector('.move-log li').textContent"))
         # a refused wall explains itself in the current language
-        self.pick_wall(p, "h")
+        self.pick_wall(p)
         p.click_at(*self.wall_xy(p, "h", 6, 4))      # a legal wall is placed ...
         p.wait_for("document.querySelector('.turn-bar').textContent === 'À vous de jouer'", timeout=15)
-        self.pick_wall(p, "h")
+        self.pick_wall(p)
         p.click_at(*self.wall_xy(p, "h", 6, 4))      # ... and the same slot is refused
         self.assertIn("chevauche", self.hint(p))
         p.click("#lang-toggle")

@@ -133,13 +133,9 @@ d58844|Choisissez une difficulté et lancez une partie. Aucune inscription néce
 e82bc1|Difficulté
 136886|Facile
 642028|(sélectionné)
-4deeba|Idéal pour apprendre les règles. Il fait des erreurs exprès : il erre et pose des murs sans vraiment de plan.
 41da60|Moyen
-0fedb1|Une partie détendue pour ceux qui connaissent les bases. Il avance de façon sensée et vous bloque quand un mur est nettement rentable, mais ne planifie pas à l'avance.
 13d92d|Difficile
-0516df|Il anticipe deux coups (le sien et votre réponse) et pose ses murs de façon réfléchie. Attendez-vous à un vrai défi.
 2087c8|Expert
-3dec52|Le niveau le plus fort que nous proposons. Il cherche plusieurs coups plus loin et peut prendre jusqu'à environ une seconde par coup, ce qui peut sembler plus lent.
 d64ac7|Vous jouez en premier, avec le pion cyan plein, depuis le bord du bas. Le robot joue sur votre appareil ; rien n'est envoyé ailleurs. Dans nos propres parties de test (20 par duel, robots contre robots), chaque niveau a battu le niveau inférieur au moins 16 fois sur 20.
 66f183|<svg/> Commencer la partie
 86ff00|Jouer à Quoridor avec un ami sur un seul appareil
@@ -865,8 +861,6 @@ game.keys|Clavier : placez le focus sur le plateau, flèches pour choisir, Entr�
 game.players|Joueurs
 game.tip|Touchez une case pour avancer · faites glisser un mur sur le plateau
 game.wallTray|Murs
-game.horizontalWall|Mur horizontal
-game.verticalWall|Mur vertical
 game.rotateWall|Pivoter le mur
 game.confirmWall|Poser le mur sélectionné
 game.cancel|Annuler
@@ -876,7 +870,6 @@ game.restart|Recommencer
 game.leaveGame|Quitter la partie
 game.leave|Quitter
 game.moveList|Liste des coups
-game.timerLeft|{who} : {n} s restantes
 game.secondsLeft|Temps restant : {n} s.
 game.timeUp|Le temps est écoulé.
 game.youWin|Vous avez gagné !

@@ -179,7 +179,7 @@ def play_modal_html():
 
     levels = "".join(
         f'<button class="btn btn--secondary btn--lg" type="submit" value="{value}">{title}</button>'
-        for value, title, _, _ in DIFFICULTY_LEVELS
+        for value, title in DIFFICULTY_LEVELS
     )
     steps = {
         "online": text_field("qp-username", "username", "Username", "nickname")

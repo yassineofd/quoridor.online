@@ -133,13 +133,9 @@ d58844|Elige una dificultad y empieza una partida. No hace falta registrarse.
 e82bc1|Dificultad
 136886|Fácil
 642028|(seleccionado)
-4deeba|Bueno para aprender las reglas. Comete errores a propósito: deambula y coloca muros sin mucho plan.
 41da60|Medio
-0fedb1|Una partida relajada para quienes conocen lo básico. Da pasos sensatos y te bloquea cuando un muro claramente compensa, pero no planifica a largo plazo.
 13d92d|Difícil
-0516df|Mira dos jugadas por delante (su movimiento y tu respuesta) y coloca los muros con intención. Espera un reto de verdad.
 2087c8|Experto
-3dec52|El nivel más fuerte que ofrecemos. Busca varias jugadas más allá y tarda hasta aproximadamente un segundo por movimiento, por lo que puede parecer más lento al responder.
 d64ac7|Tú mueves primero, con el peón cian relleno, desde el borde inferior. El robot juega en tu dispositivo; no se envía nada a ninguna parte. En nuestras propias partidas de prueba (20 por emparejamiento, robots contra robots), cada nivel venció al inferior al menos 16 veces de 20.
 66f183|<svg/> Empezar partida
 86ff00|Juega a Quoridor con un amigo en un solo dispositivo
@@ -865,8 +861,6 @@ game.keys|Teclado: enfoca el tablero, flechas para elegir, Intro para confirmar,
 game.players|Jugadores
 game.tip|Toca una casilla para mover · arrastra un muro al tablero
 game.wallTray|Muros
-game.horizontalWall|Muro horizontal
-game.verticalWall|Muro vertical
 game.rotateWall|Girar muro
 game.confirmWall|Colocar el muro seleccionado
 game.cancel|Cancelar
@@ -876,7 +870,6 @@ game.restart|Reiniciar
 game.leaveGame|Salir de la partida
 game.leave|Salir
 game.moveList|Lista de movimientos
-game.timerLeft|{who}: quedan {n} s
 game.secondsLeft|Tiempo restante: {n} s.
 game.timeUp|Se acabó el tiempo.
 game.youWin|¡Ganaste!
