@@ -545,32 +545,19 @@ def play_online():
     )
 
 
-def difficulty_choice(value, title, desc, checked=False):
-    chk = " checked" if checked else ""
-    return f"""
-<div class="choice"><input type="radio" name="difficulty" id="d-{value}" value="{value}"{chk}>
-  <label class="choice-body" for="d-{value}">
-    <span class="check" aria-hidden="true">{icon('check')}</span>
-    <span><span class="choice-title">{title}</span><span class="choice-state"> (selected)</span><br><span class="choice-desc">{desc}</span></span>
-  </label></div>"""
-
-
 # How each level plays is defined by static/assets/js/ai.js and measured with tests/ai_bench.py
-# (docs/game-engine.md has the results). Keep these descriptions in step with the latest measurements.
-DIFFICULTY_LEVELS = [
-    ("easy", "Easy", "Good for learning the rules. Makes mistakes on purpose: it wanders and places walls without much of a plan.", False),
-    ("medium", "Medium", "A relaxed game for players who know the basics. Takes sensible steps and blocks you when a wall clearly pays off, but doesn't plan ahead.", True),
-    ("hard", "Hard", "Looks two moves ahead (its move and your reply) and places walls deliberately. Expect a real challenge.", False),
-    ("expert", "Expert", "The strongest level we offer. Searches several moves deeper, taking up to about a second per move, so it can feel slower to answer.", False),
-]
+# (docs/game-engine.md has the results).
+DIFFICULTY_LEVELS = [("easy", "Easy"), ("medium", "Medium"), ("hard", "Hard"), ("expert", "Expert")]
 
 
 def play_computer():
-    choices = "".join(difficulty_choice(v, t, d, c) for v, t, d, c in DIFFICULTY_LEVELS)
+    levels = "".join(
+        f'<button class="btn btn--secondary" type="submit" name="difficulty" value="{value}">{title}</button>'
+        for value, title in DIFFICULTY_LEVELS
+    )
     panel = (
-        f'<fieldset class="fieldset"><legend>Difficulty</legend><div class="choice-group">{choices}</div></fieldset>'
+        f'<fieldset class="fieldset"><legend>Difficulty</legend><div class="level-row">{levels}</div></fieldset>'
         + '<p class="small text-muted">You move first, as the cyan filled pawn, from the bottom edge. The robot plays on your device; nothing is sent anywhere. In our own test games (20 per pairing, robots against robots) each level beat the one below it at least 16 times out of 20.</p>'
-        + f'<button class="btn btn--primary btn--lg btn--block" type="submit">{icon("play")} Start game</button>'
     )
     return mode_page(
         "/play/computer/", "Play Quoridor Against the Computer",

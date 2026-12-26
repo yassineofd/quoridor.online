@@ -67,6 +67,7 @@
     b.lastChild.nodeValue = t(labelKey);
   }
 
+  var SVG_NS = 'http://www.w3.org/2000/svg';
   var TURN_SECONDS = 32;   // time to make a move; the online server enforces the same limit
   var BANK_SECONDS = 300;  // time each player has for the whole game (5 min), spent only on their own turns
 
@@ -156,12 +157,19 @@
       var walls = h('span', { 'class': 'player-walls' });
       var clock = h('span', { 'class': 'player-clock', 'aria-hidden': 'true' });
       if (!bankOn) clock.hidden = true;
-      var card = h('li', { 'class': 'player-card player-card--' + i }, [glyph, h('span', { 'class': 'player-text' }, [name, tag]), h('span', { 'class': 'player-meta' }, [walls, clock])]);
-      return { card: card, name: name, tag: tag, walls: walls, clock: clock };
+      // The player's walls, one small piece each. They are dragged from here onto the board (see "carrying a wall" below).
+      var rack = h('span', { 'class': 'wall-rack', role: 'group', 'aria-label': t('game.wallTray') });
+      var card = h('li', { 'class': 'player-card player-card--' + i }, [glyph, h('span', { 'class': 'player-text' }, [name, tag]), h('span', { 'class': 'player-meta' }, [walls, clock]), rack]);
+      // The move clock is the card's border: a line round it that runs out as the time for the move passes.
+      var ring = document.createElementNS(SVG_NS, 'svg'), arc = document.createElementNS(SVG_NS, 'rect');
+      ring.setAttribute('class', 'turn-ring');
+      ring.setAttribute('aria-hidden', 'true');
+      var shape = { width: '100%', height: '100%', rx: 16, pathLength: 100 };
+      Object.keys(shape).forEach(function (k) { arc.setAttribute(k, shape[k]); });
+      ring.appendChild(arc);
+      card.appendChild(ring);
+      return { card: card, name: name, tag: tag, walls: walls, clock: clock, rack: rack, ring: ring, arc: arc };
     });
-    var timerText = h('span', { 'class': 'turn-timer-text', 'aria-hidden': 'true' });
-    var timerFill = h('span', { 'class': 'turn-timer-fill' });
-    var timer = h('div', { 'class': 'turn-timer', hidden: '' }, [timerText, h('span', { 'class': 'turn-timer-bar', 'aria-hidden': 'true' }, [timerFill])]);
     var scoreEl = h('p', { 'class': 'score-line', hidden: '' });
     var tourEl = h('p', { 'class': 'tour-line', hidden: '' });
     var vs = h('li', { 'class': 'vs-chip', 'aria-hidden': 'true', text: 'VS' });
@@ -169,19 +177,6 @@
       game.nPlayers === 2 ? [cards[0].card, vs, cards[1].card] : cards.map(function (c) { return c.card; }));
     // You are on the left when you play from one seat; in hot-seat the first player is.
     if (game.nPlayers === 2 && seat === 1) { cards[1].card.style.order = '0'; vs.style.order = '1'; cards[0].card.style.order = '2'; }
-
-    // Wall tray: how many walls the player has, and one draggable wall of each type. Drag one onto the board
-    // (the nearest groove is previewed and it is placed on release), or tap it to pick a spot with taps instead.
-    var trayCount = h('span', { 'class': 'wall-tray-count' });
-    var trayInfo = h('span', { 'class': 'wall-tray-info', role: 'img' }, [trayCount]);
-    if (root.QuoridorIcons) trayInfo.insertAdjacentHTML('afterbegin', '<span class="wall-tray-icon" aria-hidden="true">' + root.QuoridorIcons.svg('wall') + '</span>');
-    var chips = ['h', 'v'].map(function (o) {
-      var b = h('button', { type: 'button', 'class': 'wall-chip', 'data-o': o, 'aria-pressed': 'false' }, [h('span', { 'class': 'wall-chip-bar', 'aria-hidden': 'true' })]);
-      b.__labelKey = o === 'h' ? 'game.horizontalWall' : 'game.verticalWall';
-      b.setAttribute('aria-label', t(b.__labelKey));
-      return b;
-    });
-    var tray = h('div', { 'class': 'wall-tray', role: 'group', 'aria-label': t('game.wallTray') }, [trayInfo, chips[0], chips[1]]);
 
     // Buttons are made from message keys, so a change of language can set their labels again (see relabel below).
     var rotateBtn = button('game.rotateWall', 'btn--secondary', function () { board.rotate(); }, 'rotate');
@@ -236,13 +231,13 @@
     page.classList.remove('show-page');
     paintView();
 
-    var side = h('div', { 'class': 'game-side' }, [banner, tourEl, players, scoreEl, turn, timer, viewBtn, result, tray, wallRow, hint, controls, keys, log, announcer]);
+    var side = h('div', { 'class': 'game-side' }, [banner, tourEl, players, scoreEl, turn, viewBtn, result, wallRow, hint, controls, keys, log, announcer]);
     host.appendChild(h('div', { 'class': 'game-layout' + (game.nPlayers === 2 ? ' game-layout--duel' : '') }, [boardWrap, side]));
 
     function isOver() { return game.winner !== null || ended; }
 
     // ---- clocks ---------------------------------------------------------------------------
-    // Two clocks run: the move clock (turnSeconds, the bar under the players) and each player's bank for the
+    // Two clocks run: the move clock (turnSeconds, the border of the card of the player to move) and each player's bank for the
     // whole game, which drains only on their own turn. Hot-seat and computer games count down here: the move
     // clock plays the fallback move at zero, an empty bank loses the game. Online the server is in charge (it
     // sends turnLeft and clocks and acts itself); this only shows them.
@@ -281,14 +276,21 @@
     function tick() {
       if (deadline === null && mode !== 'online' && timerRunning()) resetTimer();
       var running = timerRunning();
-      timer.hidden = !running;
       paintClocks();
+      cards.forEach(function (c, i) {
+        if (running && i === game.turn) return;
+        c.card.classList.remove('is-timing', 'is-late');
+        c.arc.style.strokeDasharray = '';
+        c.ring.removeAttribute('data-left');
+      });
       if (!running) return;
       var left = Math.max(0, deadline - Date.now());
       var secs = Math.ceil(left / 1000);
-      timerText.textContent = t('game.timerLeft', { who: sayWho(game.turn), n: secs });
-      timerFill.style.width = Math.min(100, left / (turnSeconds * 10)) + '%';
-      timer.classList.toggle('is-low', secs <= 5);
+      var timed = cards[game.turn];
+      timed.card.classList.add('is-timing');
+      timed.card.classList.toggle('is-late', secs <= 5);
+      timed.arc.style.strokeDasharray = Math.min(100, left / (turnSeconds * 10)) + ' 100';
+      timed.ring.setAttribute('data-left', secs);
       if (secs <= 5 && !warned && left > 0 && (mode === 'local' || game.turn === seat)) { warned = true; announce(t('game.secondsLeft', { n: secs })); }
       if (left <= 0 && mode !== 'online') { if (bankOn && liveBank(game.turn) <= 0.05) outOfTime(game.turn); else timeUp(); }
     }
@@ -447,46 +449,59 @@
 
     function syncControls(sel) {
       var act = actor() !== null, m = board.getMode();
-      var viewer = seat !== null ? seat : game.turn;
       var wallsLeft = act ? game.wallsLeft[actor()] : 0;
       if (act && wallsLeft <= 0 && m === 'wall') { board.setMode('move'); return; }
       m = board.getMode();
-      tray.setAttribute('data-pawn', String(viewer));
-      trayCount.textContent = String(game.wallsLeft[viewer]);
-      trayInfo.setAttribute('aria-label', t('game.wallsCount', { n: game.wallsLeft[viewer] }));
-      chips.forEach(function (b) {
-        b.disabled = !act || wallsLeft <= 0;
-        b.setAttribute('aria-pressed', String(m === 'wall' && board.getOrient() === b.getAttribute('data-o')));
-      });
+      paintRacks(m);
       wallRow.hidden = !(act && m === 'wall');
       rotateBtn.disabled = !act;
       confirmBtn.disabled = !(sel && sel.legal);
       cancelBtn.disabled = !sel;
       if (act && m === 'wall' && sel && !sel.legal) hint.textContent = sel.reason;
       var over = isOver();
-      tray.hidden = over;
       if (undoBtn) undoBtn.disabled = over || thinking || game.moves.length < (mode === 'computer' ? 2 : 1) || (mode === 'computer' && game.turn !== seat);
       if (resignBtn) resignBtn.disabled = over || (mode === 'computer' && thinking);
       if (mode === 'online' && banner) renderBanner();
     }
 
-    // ---- carrying a wall from the tray ------------------------------------------------------
-    // Press and drag: the wall follows the pointer, the nearest groove on the board is previewed (red when it is
-    // not allowed), and letting go places it. A press that barely moves is a tap: it picks that wall type for the
-    // tap-then-confirm way of placing (and a second tap puts it back). The keyboard gets the same through Enter.
-    var ghost = null, carrying = null;
-    function toggleWallType(o) {
-      if (board.getMode() === 'wall' && board.getOrient() === o) board.setMode('move');
-      else { board.setMode('wall'); board.setOrient(o); }
+    // ---- the walls on the player cards ------------------------------------------------------
+    // Each card holds as many small walls as its player started with; the ones already placed leave an empty slot.
+    function paintRacks(mode) {
+      var turnOf = actor();
+      cards.forEach(function (c, i) {
+        var left = game.wallsLeft[i];
+        var total = left + game.moves.filter(function (m, k) { return m.type === 'wall' && k % game.nPlayers === i; }).length;
+        while (c.rack.children.length < total) c.rack.appendChild(h('button', { type: 'button', 'class': 'wall-piece' }, [h('span', { 'class': 'wall-piece-bar', 'aria-hidden': 'true' })]));
+        while (c.rack.children.length > total) c.rack.removeChild(c.rack.lastChild);
+        var ready = turnOf === i && left > 0;
+        c.rack.classList.toggle('is-ready', ready);
+        c.rack.classList.toggle('is-picking', ready && mode === 'wall');
+        Array.prototype.forEach.call(c.rack.children, function (b, k) {
+          b.classList.toggle('is-spent', k >= left);
+          b.disabled = !ready || k >= left;
+          // The walls are all alike, so the keyboard and screen readers get one button for the lot.
+          b.tabIndex = k === 0 ? 0 : -1;
+          if (k === 0) {
+            b.setAttribute('aria-label', t('game.wallsCount', { n: left }));
+            b.setAttribute('aria-pressed', String(ready && mode === 'wall'));
+          } else b.setAttribute('aria-hidden', 'true');
+        });
+      });
     }
+
+    // ---- carrying a wall from a card ----------------------------------------------------------
+    // Press and drag: the wall follows the pointer, the nearest groove on the board is previewed (lying the way the
+    // groove runs; red when it is not allowed), and letting go places it. A press that barely moves is a tap: it
+    // starts the tap-then-confirm way of placing (and a second tap ends it). The keyboard gets the same through Enter.
+    var ghost = null, carrying = null;
+    function toggleWallMode() { board.setMode(board.getMode() === 'wall' ? 'move' : 'wall'); }
     function moveGhost(x, y, pointerType, onBoard) {
       if (!ghost) {
         ghost = h('div', { 'class': 'wall-ghost', 'aria-hidden': 'true' });
         // The wall as long as two squares and a groove, in the size the board is drawn at.
         var scale = board.svg.getBoundingClientRect().width / board.svg.viewBox.baseVal.width;
-        var len = (2 * B.CELL + B.GAP) * scale, thick = B.GAP * scale;
-        ghost.style.width = (carrying.o === 'h' ? len : thick) + 'px';
-        ghost.style.height = (carrying.o === 'h' ? thick : len) + 'px';
+        ghost.style.width = (B.GAP * scale) + 'px';
+        ghost.style.height = ((2 * B.CELL + B.GAP) * scale) + 'px';
         document.body.appendChild(ghost);
       }
       ghost.className = 'wall-ghost wall-ghost--p' + (seat !== null ? seat : game.turn);
@@ -495,12 +510,14 @@
     }
     function endCarry() {
       if (carrying && carrying.stop) carrying.stop();
+      if (carrying && carrying.piece) carrying.piece.classList.remove('is-lifted');
       if (ghost && ghost.parentNode) ghost.parentNode.removeChild(ghost);
       ghost = null; carrying = null;
       host.classList.remove('is-carrying');
     }
-    chips.forEach(function (b) {
-      var o = b.getAttribute('data-o');
+    // The whole row of walls is the handle: one small wall alone would be too thin to hit with a finger.
+    cards.forEach(function (c, i) {
+      var rack = c.rack;
       // The moves and the release are listened for on the document for as long as the press lasts, so the drag keeps
       // working wherever the pointer goes (capturing the pointer as well is only a help).
       function onMove(e) {
@@ -510,24 +527,25 @@
           carrying.moved = true;
           if (board.getMode() !== 'move') board.setMode('move');
           host.classList.add('is-carrying');
+          carrying.piece.classList.add('is-lifted');
         }
-        var st = board.dragTo(e.clientX, e.clientY, o, carrying.type);
+        var st = board.dragTo(e.clientX, e.clientY, null, carrying.type);
         hint.textContent = st && !st.legal ? st.reason : '';
         moveGhost(e.clientX, e.clientY, carrying.type, !!st);
         e.preventDefault();
       }
       function onEnd(e) {
         if (!carrying || e.pointerId !== carrying.id) return;
-        var c = carrying, cancelled = e.type === 'pointercancel';
-        try { b.releasePointerCapture(e.pointerId); } catch (err) { /* not captured */ }
+        var carried = carrying, cancelled = e.type === 'pointercancel';
+        try { rack.releasePointerCapture(e.pointerId); } catch (err) { /* not captured */ }
         endCarry();
-        if (!c.moved) { if (!cancelled) toggleWallType(o); return; }
+        if (!carried.moved) { if (!cancelled) toggleWallMode(); return; }
         if (cancelled) board.dragCancel(); else board.dragDrop();
       }
-      b.addEventListener('pointerdown', function (e) {
-        if (b.disabled || carrying || (e.pointerType === 'mouse' && e.button !== 0)) return;
-        carrying = { o: o, id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, type: e.pointerType || 'mouse', chip: b };
-        try { b.setPointerCapture(e.pointerId); } catch (err) { /* the document listeners below carry the drag */ }
+      rack.addEventListener('pointerdown', function (e) {
+        if (actor() !== i || game.wallsLeft[i] <= 0 || carrying || (e.pointerType === 'mouse' && e.button !== 0)) return;
+        carrying = { id: e.pointerId, x0: e.clientX, y0: e.clientY, moved: false, type: e.pointerType || 'mouse', piece: rack.children[game.wallsLeft[i] - 1] };
+        try { rack.setPointerCapture(e.pointerId); } catch (err) { /* the document listeners below carry the drag */ }
         document.addEventListener('pointermove', onMove);
         document.addEventListener('pointerup', onEnd);
         document.addEventListener('pointercancel', onEnd);
@@ -538,8 +556,8 @@
         };
         e.preventDefault();
       });
-      // Enter / Space on the focused chip (a pointer tap is handled above).
-      b.addEventListener('click', function (e) { if (e.detail === 0 && !b.disabled) toggleWallType(o); });
+      // Enter / Space on the focused wall (a pointer tap is handled above).
+      rack.addEventListener('click', function (e) { if (e.detail === 0 && actor() === i && game.wallsLeft[i] > 0) toggleWallMode(); });
     });
 
     function renderBanner() {
@@ -708,8 +726,7 @@
       [rotateBtn, confirmBtn, cancelBtn, undoBtn, resignBtn, restartBtn, leaveBtn].forEach(function (b) {
         if (b) setLabel(b, b.__labelKey);
       });
-      chips.forEach(function (b) { b.setAttribute('aria-label', t(b.__labelKey)); });
-      tray.setAttribute('aria-label', t('game.wallTray'));
+      cards.forEach(function (c) { c.rack.setAttribute('aria-label', t('game.wallTray')); });
       paintView();
       hint.setAttribute('data-tip', t('game.tip'));
       players.setAttribute('aria-label', t('game.players'));

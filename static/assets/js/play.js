@@ -83,6 +83,8 @@
     cfg.onExit = function (how) {
       controller.destroy();
       controller = null;
+      // Restart and Play again against the computer go straight into a new game at the same level.
+      if (how === 'again' && cfg.mode === 'computer') return playComputer(cfg.level);
       gameWrap.hidden = true;
       stage.hidden = false;
       document.documentElement.classList.remove('is-playing');
@@ -202,9 +204,12 @@
   }
 
   var LEVEL_NAMES = { easy: 'play.robotEasy', medium: 'play.robotMedium', hard: 'play.robotHard', expert: 'play.robotExpert' };
-  function startComputer() {
-    var chosen = $('input[name="difficulty"]:checked', form);
-    var level = chosen ? chosen.value : 'medium';
+  function startComputer(button) {
+    var level = button ? button.value : 'medium';
+    submitBtn = button || submitBtn;
+    playComputer(level);
+  }
+  function playComputer(level) {
     openGame({ mode: 'computer', names: [t('game.you'), t(LEVEL_NAMES[level])], nameKeys: ['game.you', LEVEL_NAMES[level]], seat: 0, level: level });
   }
 
@@ -331,7 +336,7 @@
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (kind === 'local') return playsOnline() ? startInvite() : startLocal();
-    if (kind === 'computer') return startComputer();
+    if (kind === 'computer') return startComputer(e.submitter);
 
     var name = nameInput && checkUsername(nameInput, nameError);
     if (nameInput && !name) return;
@@ -361,12 +366,15 @@
   }
   var quick = !variant && takeQuickStart();
   if (quick && !searching) { // a search that is already running carries on
+    var submitter;
     Object.keys(quick).forEach(function (field) {
+      var button = $('button[type="submit"][name="' + field + '"][value="' + quick[field] + '"]', form);
       var radio = $('input[type="radio"][name="' + field + '"][value="' + quick[field] + '"]', form);
       var input = $('input[type="text"][name="' + field + '"]', form);
-      if (radio) radio.checked = true;
+      if (button) submitter = button;
+      else if (radio) radio.checked = true;
       else if (input) input.value = quick[field];
     });
-    form.requestSubmit();
+    form.requestSubmit(submitter);
   }
 })();

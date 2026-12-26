@@ -144,13 +144,9 @@ d58844|选择难度并开始游戏。无需注册。
 e82bc1|难度
 136886|简单
 642028|（已选择）
-4deeba|适合学习规则。它会故意犯错：随意游走，放置围墙时几乎没有计划。
 41da60|中等
-0fedb1|适合了解基础的玩家的轻松对局。它会走出合理的步子，在围墙明显划算时阻挡你，但不会提前规划。
 13d92d|困难
-0516df|能向前看两步（它的一步和你的回应），并会有目的地放置围墙。准备迎接真正的挑战吧。
 2087c8|专家
-3dec52|我们提供的最强难度。它会向前搜索更多步，每步最多思考约一秒，因此回应可能显得更慢。
 d64ac7|你先走，使用青色实心棋子，从底边出发。机器人在你的设备上运行；不会向任何地方发送任何内容。在我们自己的测试对局中（每组对阵 20 局，机器人对机器人），每个难度至少有 16 局击败低一级的难度。
 66f183|<svg/> 开始游戏
 48ea62|与电脑对战 Quoridor：带有两枚棋子和围墙的棋盘游戏预览。
@@ -1030,8 +1026,6 @@ game.keys|键盘：聚焦棋盘，方向键选择，Enter 确认，W 选围墙�
 game.players|玩家
 game.tip|轻触方格移动 · 将围墙拖到棋盘上
 game.wallTray|围墙
-game.horizontalWall|横向围墙
-game.verticalWall|竖向围墙
 game.rotateWall|旋转围墙
 game.confirmWall|放置所选围墙
 game.cancel|取消
@@ -1041,7 +1035,6 @@ game.restart|重新开始
 game.leaveGame|离开游戏
 game.leave|离开
 game.moveList|走法列表
-game.timerLeft|{who}：剩余 {n} 秒
 game.secondsLeft|剩余 {n} 秒。
 game.timeUp|时间到。
 game.youWin|你赢了！
